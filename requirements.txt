@@ -1,0 +1,13 @@
+# MCP-Style POC Server Dependencies
+# ==================================
+
+# Web Framework
+streamlit==1.41.0
+
+# MCP Frameworks
+fastmcp
+mcp
+strands-agents
+
+# AWS SDK
+boto3
