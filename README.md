@@ -8,6 +8,10 @@ A proof-of-concept banking assistant that uses the **Model Context Protocol (MCP
   - Simple queries (list databases, list buckets) get direct answers
   - Data queries trigger the full workflow
 
+- **Enhanced Schema Discovery**: View table structures with column details
+  - Shows all tables with their columns and data types
+  - Drill down to specific table schemas
+
 - **Multi-step Agent Workflow**: For data queries, the agent automatically:
   1. Lists available databases
   2. Retrieves table schemas
@@ -17,7 +21,8 @@ A proof-of-concept banking assistant that uses the **Model Context Protocol (MCP
 - **MCP Server Tools**:
   - `list_s3_buckets`: List all S3 buckets in your AWS account
   - `list_athena_databases`: Discover available Glue/Athena databases
-  - `get_athena_schema`: Get table schemas for databases
+  - `get_athena_schema`: Get table schemas with column details
+  - `get_table_schema`: Get detailed schema for a specific table
   - `run_athena_query`: Execute read-only SQL queries on Athena
 
 - **Security First**: Only `SELECT` queries are allowed - no data modification permitted
@@ -51,10 +56,10 @@ Simple request that returns just the database list without executing queries.
 
 ![List Databases](assets/list_databases.png)
 
-### Show Schema
-Retrieve database schema and table information.
+### Show Schema with Columns
+Enhanced schema display showing tables with their column names and data types.
 
-![Show Schema](assets/show_schema.png)
+![Schema with Columns](assets/schema_with_columns.png)
 
 ### Query Execution
 Full agent workflow showing reasoning steps, SQL generation, and query results.
@@ -99,7 +104,7 @@ text-2-sql-mcp/
 ├── assets/             # Screenshots and media
 │   ├── home_page.png
 │   ├── list_databases.png
-│   ├── show_schema.png
+│   ├── schema_with_columns.png
 │   └── query_result.png
 └── README.md           # This file
 ```

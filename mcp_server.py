@@ -40,27 +40,67 @@ def list_s3_buckets() -> Dict[str, Any]:
 @mcp.tool()
 def get_athena_schema() -> Dict[str, Any]:
     """
-    Get the schema of Athena databases and tables.
-    Useful for understanding the data structure before querying.
+    Get the full schema of Athena databases and tables including columns.
+    Returns databases, tables, and column details for understanding data structure.
     """
     try:
         glue = get_aws_client("glue")
         
-        # simple schema discovery: list dbs -> list tables
         dbs_resp = glue.get_databases()
         schema = {}
         
         for db in dbs_resp.get("DatabaseList", []):
             db_name = db["Name"]
             tables_resp = glue.get_tables(DatabaseName=db_name)
-            tables = []
+            tables_info = {}
+            
             for t in tables_resp.get("TableList", []):
-                tables.append(t["Name"])
-            schema[db_name] = tables
+                table_name = t["Name"]
+                columns = []
+                for col in t.get("StorageDescriptor", {}).get("Columns", []):
+                    columns.append({
+                        "name": col.get("Name"),
+                        "type": col.get("Type")
+                    })
+                tables_info[table_name] = columns
+                
+            schema[db_name] = tables_info
             
         return {
             "success": True,
             "schema": schema
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+@mcp.tool()
+def get_table_schema(database: str, table: str) -> Dict[str, Any]:
+    """
+    Get detailed column schema for a specific table.
+    
+    Args:
+        database: The database name (e.g., 'athena_db')
+        table: The table name (e.g., 'customers')
+    """
+    try:
+        glue = get_aws_client("glue")
+        table_resp = glue.get_table(DatabaseName=database, Name=table)
+        
+        t = table_resp.get("Table", {})
+        columns = []
+        for col in t.get("StorageDescriptor", {}).get("Columns", []):
+            columns.append({
+                "name": col.get("Name"),
+                "type": col.get("Type"),
+                "comment": col.get("Comment", "")
+            })
+            
+        return {
+            "success": True,
+            "database": database,
+            "table": table,
+            "columns": columns,
+            "location": t.get("StorageDescriptor", {}).get("Location", "")
         }
     except Exception as e:
         return {"success": False, "error": str(e)}

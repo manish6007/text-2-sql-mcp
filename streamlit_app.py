@@ -86,9 +86,62 @@ async def run_agent_query(user_query: str):
                 history.append(f"🛠️ **Tool Call**: `list_s3_buckets`\n\n**Result:**\n```json\n{buckets}\n```")
                 return "\n\n".join(history)
             
-            # Check if user just wants schema/tables
-            if "schema" in lower_q or ("table" in lower_q and ("list" in lower_q or "show" in lower_q or "what" in lower_q)):
-                history.append("🤔 **Thinking**: User wants to see the database schema.")
+            # Check if user wants schema for a specific table
+            if "schema" in lower_q:
+                # Check if user specified a table name
+                schema_result = await session.call_tool("get_athena_schema")
+                schema_text = schema_result.content[0].text
+                
+                import ast
+                try:
+                    schema_dict = ast.literal_eval(schema_text.replace("true", "True").replace("false", "False"))
+                    all_tables = []
+                    for db, tables in schema_dict.get("schema", {}).items():
+                        if isinstance(tables, dict):
+                            all_tables.extend(tables.keys())
+                        
+                    # Check if user mentioned a specific table
+                    mentioned_table = None
+                    for t in all_tables:
+                        if t in lower_q:
+                            mentioned_table = t
+                            break
+                    
+                    if mentioned_table:
+                        # Get specific table schema
+                        history.append(f"🤔 **Thinking**: User wants schema for table `{mentioned_table}`.")
+                        table_result = await session.call_tool("get_table_schema", arguments={
+                            "database": "athena_db",
+                            "table": mentioned_table
+                        })
+                        history.append(f"🛠️ **Tool Call**: `get_table_schema`\n\n**Result:**\n```json\n{table_result.content[0].text}\n```")
+                    else:
+                        # Show all tables with columns
+                        history.append("🤔 **Thinking**: User wants to see the full database schema.")
+                        
+                        # Format nicely
+                        output = "**Available Tables:**\n\n"
+                        for db, tables in schema_dict.get("schema", {}).items():
+                            if isinstance(tables, dict) and tables:
+                                output += f"📁 **{db}**\n"
+                                for table_name, columns in tables.items():
+                                    col_str = ", ".join([f"`{c['name']}` ({c['type']})" for c in columns[:5]])
+                                    if len(columns) > 5:
+                                        col_str += f" ... +{len(columns)-5} more"
+                                    output += f"  - 📋 **{table_name}**: {col_str}\n"
+                                output += "\n"
+                        
+                        output += "\n💡 **Tip**: Ask 'show schema for customers' to see full details for a specific table."
+                        history.append(f"🛠️ **Tool Call**: `get_athena_schema`\n\n{output}")
+                        
+                except Exception as e:
+                    history.append(f"🛠️ **Tool Call**: `get_athena_schema`\n\n**Result:**\n```json\n{schema_text}\n```")
+                    
+                return "\n\n".join(history)
+            
+            # Check if user just wants table list
+            if "table" in lower_q and ("list" in lower_q or "show" in lower_q or "what" in lower_q):
+                history.append("🤔 **Thinking**: User wants to see available tables.")
                 schema_result = await session.call_tool("get_athena_schema")
                 schema = schema_result.content[0].text
                 history.append(f"🛠️ **Tool Call**: `get_athena_schema`\n\n**Result:**\n```json\n{schema}\n```")
