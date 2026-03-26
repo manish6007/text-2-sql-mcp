@@ -2,7 +2,7 @@
 # ==================================
 
 # Web Framework
-streamlit==1.41.0
+streamlit==1.54.0
 
 # MCP Frameworks
 fastmcp
